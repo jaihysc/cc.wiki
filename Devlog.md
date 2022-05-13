@@ -1,5 +1,168 @@
 # Devlog
 
+## Assembly generation for if statements | May 12
+
+The parser can now generate (poor) assembly for if else statements as it is now capable of translating boolean expressions, comparisons, and understands scopes. It also understands the standard arithmetic operations, assignment, and prefix/postfix increment/decrement.
+
+Here is an example:
+```c
+int main(int argc, char** argv) {
+    int a = 5;
+    if (argc == 1) {}
+
+    if (argc == 2)
+        a = 7;
+
+    if (argc == 3) {
+        a = 8;
+    }
+    if (argc == 4) {
+        int a = 9;
+        a = 10;
+    }
+
+    return a;
+}
+```
+
+generates the intermediate language (formatted to be easier to read):
+```
+func main,i32,i32 argc,i8** argv
+def i32 _Z1a
+mov _Z1a,    5
+def void     _Z1__l0
+def i32      _Z1__t0
+ce  _Z1__t0, argc,   1
+jz  _Z1__l0, _Z1__t0
+lab _Z1__l0
+def void     _Z1__l1
+def i32      _Z1__t1
+ce  _Z1__t1, argc,   2
+jz  _Z1__l1, _Z1__t1
+mov _Z1a,    7
+lab _Z1__l1
+def void     _Z1__l2
+def i32      _Z1__t2
+ce  _Z1__t2, argc,   3
+jz  _Z1__l2, _Z1__t2
+mov _Z1a,    8
+lab _Z1__l2
+def void     _Z1__l3
+def i32      _Z1__t3
+ce  _Z1__t3, argc,   4
+jz  _Z1__l3, _Z1__t3
+def i32      _Z3a
+mov _Z3a,    9
+mov _Z3a,    10
+lab _Z1__l3
+ret _Z1a
+```
+
+which generates x86 assembly:
+
+```asm
+                                           ; func main,i32,i32 argc,i8** argv
+
+    global _start
+_start:
+    mov             rdi, QWORD [rsp]
+    mov             rsi, QWORD [rsp+8]
+    call            f@main
+    mov             rdi, rax
+    mov             rax, 60
+    syscall
+f@main:
+push rbp
+mov rbp,rsp
+                                           ; def i32 _Z1a
+sub rsp,4
+                                           ; mov _Z1a,5
+mov eax,5
+mov DWORD [rbp-4],eax
+                                           ; def void _Z1__l0
+                                           ; def i32 _Z1__t0
+sub rsp,4
+                                           ; ce _Z1__t0,argc,1
+mov eax,edi
+mov ecx,1
+cmp eax,ecx
+sete al
+movzx eax,al
+mov DWORD [rbp-8],eax
+                                           ; jz _Z1__l0,_Z1__t0
+mov eax,DWORD [rbp-8]
+test eax,eax
+jz _Z1__l0
+                                           ; lab _Z1__l0
+_Z1__l0:
+                                           ; def void _Z1__l1
+                                           ; def i32 _Z1__t1
+sub rsp,4
+                                           ; ce _Z1__t1,argc,2
+mov eax,edi
+mov ecx,2
+cmp eax,ecx
+sete al
+movzx eax,al
+mov DWORD [rbp-12],eax
+                                           ; jz _Z1__l1,_Z1__t1
+mov eax,DWORD [rbp-12]
+test eax,eax
+jz _Z1__l1
+                                           ; mov _Z1a,7
+mov eax,7
+mov DWORD [rbp-4],eax
+                                           ; lab _Z1__l1
+_Z1__l1:
+                                           ; def void _Z1__l2
+                                           ; def i32 _Z1__t2
+sub rsp,4
+                                           ; ce _Z1__t2,argc,3
+mov eax,edi
+mov ecx,3
+cmp eax,ecx
+sete al
+movzx eax,al
+mov DWORD [rbp-16],eax
+                                           ; jz _Z1__l2,_Z1__t2
+mov eax,DWORD [rbp-16]
+test eax,eax
+jz _Z1__l2
+                                           ; mov _Z1a,8
+mov eax,8
+mov DWORD [rbp-4],eax
+                                           ; lab _Z1__l2
+_Z1__l2:
+                                           ; def void _Z1__l3
+                                           ; def i32 _Z1__t3
+sub rsp,4
+                                           ; ce _Z1__t3,argc,4
+mov eax,edi
+mov ecx,4
+cmp eax,ecx
+sete al
+movzx eax,al
+mov DWORD [rbp-20],eax
+                                           ; jz _Z1__l3,_Z1__t3
+mov eax,DWORD [rbp-20]
+test eax,eax
+jz _Z1__l3
+                                           ; def i32 _Z3a
+sub rsp,4
+                                           ; mov _Z3a,9
+mov eax,9
+mov DWORD [rbp-24],eax
+                                           ; mov _Z3a,10
+mov eax,10
+mov DWORD [rbp-24],eax
+                                           ; lab _Z1__l3
+_Z1__l3:
+                                           ; ret _Z1a
+mov eax,DWORD [rbp-4]
+leave
+ret
+```
+
 ## Parse tree | April 30
 
 The parser is now capable of generating a parse tree for a small subset of the language. The parser will walk this parse tree in order to generate intermediate code.
