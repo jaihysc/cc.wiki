@@ -1,5 +1,160 @@
 # Devlog
 
+## Register allocation | May 26
+
+The assembly generator now has a register allocator using graph coloring. It is now capable of generating better assembly, though it is not perfect and sometimes emits incorrect instructions.
+
+Improvements can still be made and is in progress - a register preference system to guide the allocator on which register to choose (right now it chooses the first available register), and switching to a tree rewriting instruction selector instead of a macro expander to better take advantage of the X86 instruction set.
+
+An example of an improvement using the new instruction selector is better assembly for testing conditionals, currently: 
+
+```c
+if (argc == 1) { /* body */ }
+```
+
+generates the assembly with 3 unnecessary instructions:
+
+```asm
+    cmp   edi, 1
+    sete  al          ; Unnecessary
+    movzx eax, al     ; Unnecessary
+    test  eax, eax    ; Unnecessary
+    jz    _Z2__l0
+    ; body
+_Z2__l0:
+```
+
+Here is the assembly generated for the same program as last time compared to the old assembly:
+
+```c
+int main(int argc, char** argv) {
+    int a = 5;
+    if (argc == 1) {}
+
+    if (argc == 2)
+        a = 7;
+
+    if (argc == 3) {
+        a = 8;
+    }
+    if (argc == 4) {
+        int a = 9;
+        a = 10;
+    }
+
+    return a;
+}
+```
+
+New:
+
+```asm
+; 30 instructions
+f@main:
+    push  rbp
+    mov   rbp, rsp
+    mov   ebx, 5
+    cmp   edi, 1
+    sete  al
+    movzx eax, al
+    test  eax, eax
+    jz    _Z2__l0
+_Z2__l0:
+    cmp   edi, 2
+    sete  al
+    movzx eax, al
+    test  eax, eax
+    jz    _Z4__l1
+    mov   ebx, 7
+_Z4__l1:
+    cmp   edi, 3
+    sete  al
+    movzx eax, al
+    test  eax, eax
+    jz    _Z5__l2
+    mov   ebx, 8
+_Z5__l2:
+    cmp   edi, 4
+    sete  al
+    movzx eax, al
+    test  eax, eax
+    jz    _Z7__l3
+    mov   eax, 9
+    mov   eax, 10
+_Z7__l3:
+    mov   eax, ebx
+    leave
+    ret
+```
+
+Old:
+
+```asm
+; 57 Instructions
+f@main:
+    push  rbp
+    mov   rbp, rsp
+    sub   rsp, 4
+    mov   eax, 5
+    mov   DWORD [rbp-4], eax
+    sub   rsp, 4
+    mov   eax, edi
+    mov   ecx, 1
+    cmp   eax, ecx
+    sete  al
+    movzx eax, al
+    mov   DWORD [rbp-8], eax
+    mov   eax, DWORD [rbp-8]
+    test  eax, eax
+    jz    _Z1__l0
+_Z1__l0:
+    sub   rsp, 4
+    mov   eax, edi
+    mov   ecx,2
+    cmp   eax, ecx
+    sete  al
+    movzx eax, al
+    mov   DWORD [rbp-12], eax
+    mov   eax, DWORD [rbp-12]
+    test  eax, eax
+    jz    _Z1__l1
+    mov   eax, 7
+    mov   DWORD [rbp-4], eax
+_Z1__l1:
+    sub   rsp, 4
+    mov   eax, edi
+    mov   ecx,3
+    cmp   eax, ecx
+    sete  al
+    movzx eax, al
+    mov   DWORD [rbp-16], eax
+    mov   eax, DWORD [rbp-16]
+    test  eax, eax
+    jz    _Z1__l2
+    mov   eax, 8
+    mov   DWORD [rbp-4], eax
+_Z1__l2:
+    sub   rsp, 4
+    mov   eax, edi
+    mov   ecx, 4
+    cmp   eax, ecx
+    sete  al
+    movzx eax, al
+    mov   DWORD [rbp-20], eax
+    mov   eax, DWORD [rbp-20]
+    test  eax, eax
+    jz    _Z1__l3
+    sub   rsp, 4
+    mov   eax, 9
+    mov   DWORD [rbp-24], eax
+    mov   eax, 10
+    mov   DWORD [rbp-24], eax
+_Z1__l3:
+    mov   eax, DWORD [rbp-4]
+    leave
+    ret
+```
+
 ## Assembly generation for if statements | May 12
 
 The compiler can now generate (poor) assembly for if else statements as it is now capable of translating boolean expressions, comparisons, and understands scopes. It also understands the standard arithmetic operations, assignment, and prefix/postfix increment/decrement.
