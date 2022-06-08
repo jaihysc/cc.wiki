@@ -1,5 +1,9 @@
 # Devlog
 
+## Implicit conversions | June 8
+
+The assembly generator improvements are complete for now and implicit integer conversions were added. The register allocator now attempts to merge variables together if their lifespans do not overlap to reduce copies. Most importantly, it now correctly generates spill code if variables had to be spilled onto the stack.
+
 ## Register allocation | May 26
 
 The assembly generator now has a register allocator using graph coloring. It is now capable of generating better assembly, though it is not perfect and sometimes emits incorrect instructions.
