@@ -1,5 +1,49 @@
 # Devlog
 
+## Static stack arrays | June 17
+
+After much more work than expected, static arrays on the stack are implemented. Their implementation required the introduction of a new array type, introduction of a new addressing mode in the instruction selector of the form `mov [base+index], src`, changes to how the intermediate representation of instructions are stored in the assembly generator to support the addressing modes required, and changes to liveness calculations to handle memory accesses.
+
+```c
+int main(int argc, char** argv) {
+    int a[5];
+    a[0] = 5;
+    a[1] = 4;
+    a[2] = 3;
+    a[3] = 2;
+    a[4] = 1;
+    return a[argc];
+}
+```
+
+```asm
+        push            rbp
+        mov             rbp, rsp
+        sub             rsp, 20
+        mov             rax, 0
+        imul            rax, 4
+        mov             DWORD [rbp-20+rax], 5
+        mov             rax, 1
+        imul            rax, 4
+        mov             DWORD [rbp-20+rax], 4
+        mov             rax, 2
+        imul            rax, 4
+        mov             DWORD [rbp-20+rax], 3
+        mov             rax, 3
+        imul            rax, 4
+        mov             DWORD [rbp-20+rax], 2
+        mov             rax, 4
+        imul            rax, 4
+        mov             DWORD [rbp-20+rax], 1
+        movsx           rax, edi
+        imul            rax, 4
+        mov             eax, DWORD [rbp-20+rax]
+        leave           
+        ret
+```
+
+In the future, the plan is to have an optimizer which is capable of folding the constants used to access the array.
+
 ## Implicit conversions | June 8
 
 The assembly generator improvements are complete for now and implicit integer conversions were added. The register allocator now attempts to merge variables together if their lifespans do not overlap to reduce copies. Most importantly, it now correctly generates spill code if variables had to be spilled onto the stack.
