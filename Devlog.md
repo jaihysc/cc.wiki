@@ -1,5 +1,68 @@
 # Devlog
 
+## Function calls | June 24
+
+Function calls are implemented, they can be nested, call each other, perform recursion, everything you expect (excluding function pointers). The calling system V calling convention is followed, allowing calls to library functions in the future. The implementation required the instruction selector be modified as function calls need some addition logic to determine where to put its arguments, and the register coalesce stage is currently disabled as there are some bugs regarding the implementation of division which has yet been fixed, resulting in extra copy operations.
+
+```c
+// Recursive integer powers
+int pow(unsigned base, unsigned exponent) {
+    if (exponent == 0) {
+        return 1;
+    }
+    return base * pow(base, exponent - 1);
+}
+
+int main(int argc, char** argv) {
+    return pow(2, argc);
+}
+```
+
+```asm
+pow:
+        push            rbp
+        mov             rbp, rsp
+        sub             rsp, 8
+        push            rbx
+        mov             DWORD [rbp-4], edi
+        mov             ebx, 0
+        xor             eax, eax
+        cmp             esi, ebx
+        sete            al
+        test            eax, eax
+        jz              _Z3__l0
+        mov             eax, 1
+        jmp             pow@ep
+_Z3__l0:
+        mov             eax, 1
+        mov             DWORD [rbp-8], esi
+        sub             DWORD [rbp-8], eax
+        mov             edi, DWORD [rbp-4]
+        mov             esi, DWORD [rbp-8]
+        call            pow
+        mov             ebx, eax
+        mov             eax, DWORD [rbp-4]
+        imul            eax, ebx
+        jmp             pow@ep
+pow@ep:
+        pop             rbx
+        leave           
+        ret             
+main:
+        push            rbp
+        mov             rbp, rsp
+        sub             rsp, 4
+        mov             DWORD [rbp-4], edi
+        mov             edi, 2
+        mov             esi, DWORD [rbp-4]
+        call            pow
+        jmp             main@ep
+main@ep:
+        leave           
+        ret             
+
+```
+
 ## Static stack arrays | June 17
 
 After much more work than expected, static arrays on the stack are implemented. Their implementation required the introduction of a new array type, introduction of a new addressing mode in the instruction selector of the form `mov [base+index], src`, changes to how the intermediate representation of instructions are stored in the assembly generator to support the addressing modes required, and changes to liveness calculations to handle memory accesses.
