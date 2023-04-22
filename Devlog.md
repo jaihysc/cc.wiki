@@ -1,6 +1,67 @@
 # Devlog
 
-## Function calls | June 24
+## Improving the parser | April 22, 2023
+
+I have had some time recently which I spent improving the parser. Previously, the parse tree it generated was very difficult to convert to the intermediate language as it had too many nodes and was not annotated with much information by the parser. The new parser now generates a tree closer to typical abstract syntax trees, shown below
+
+```c
+int main(int argc, char** argv) {
+    int a = argc;
+    int b = 2 - (3 + 4 * (5 + a) - a);
+    return (b + 20000) % 255;
+}
+```
+
+```
+root
+└ function_definition
+  ├ declaration_specifiers(int)
+  ├ pointer(0)
+  ├ new_identifier(main)
+  ├ parameter_type_list
+  | ├ parameter_list
+  | | ├ declaration_specifiers(int)
+  | | ├ pointer(0)
+  | | └ new_identifier(argc)
+  | └ parameter_list
+  |   ├ declaration_specifiers(char)
+  |   ├ pointer(2)
+  |   └ new_identifier(argv)
+  └ compound_statement
+    ├ declaration
+    | ├ declaration_specifiers(int)
+    | ├ pointer(0)
+    | ├ identifier(a)
+    | └ identifier(argc)
+    ├ declaration
+    | ├ declaration_specifiers(int)
+    | ├ pointer(0)
+    | ├ identifier(b)
+    | └ binary_expression(-)
+    |   ├ constant(2)
+    |   └ binary_expression(-)
+    |     ├ binary_expression(+)
+    |     | ├ constant(3)
+    |     | └ binary_expression(*)
+    |     |   ├ constant(4)
+    |     |   └ binary_expression(+)
+    |     |     ├ constant(5)
+    |     |     └ identifier(a)
+    |     └ identifier(a)
+    └ jump_statement(return)
+      └ binary_expression(%)
+        ├ binary_expression(+)
+        | ├ identifier(b)
+        | └ constant(20000)
+        └ constant(255)
+```
+
+Error handling has also been improved, it can catch some basic syntax errors and report the location where it occurred with good accuracy, shown below
+
+```c
+```
+
+## Function calls | June 24, 2022
 
 Function calls are implemented, they can be nested, call each other, perform recursion, everything you expect (excluding function pointers). The calling system V calling convention is followed, allowing calls to library functions in the future. The implementation required the instruction selector be modified as function calls need some addition logic to determine where to put its arguments, and the register coalesce stage is currently disabled as there are some bugs regarding the implementation of division which has yet been fixed, resulting in extra copy operations.
 
@@ -63,7 +124,7 @@ main@ep:
 
 ```
 
-## Static stack arrays | June 17
+## Static stack arrays | June 17, 2022
 
 After much more work than expected, static arrays on the stack are implemented. Their implementation required the introduction of a new array type, introduction of a new addressing mode in the instruction selector of the form `mov [base+index], src`, changes to how the intermediate representation of instructions are stored in the assembly generator to support the addressing modes required, and changes to liveness calculations to handle memory accesses.
 
@@ -107,11 +168,11 @@ int main(int argc, char** argv) {
 
 In the future, the plan is to have an optimizer which is capable of folding the constants used to access the array.
 
-## Implicit conversions | June 8
+## Implicit conversions | June 8, 2022
 
 The assembly generator improvements are complete for now and implicit integer conversions were added. The register allocator now attempts to merge variables together if their lifespans do not overlap to reduce copies. Most importantly, it now correctly generates spill code if variables had to be spilled onto the stack.
 
-## Register allocation | May 26
+## Register allocation | May 26, 2022
 
 The assembly generator now has a register allocator using graph coloring. It is now capable of generating better assembly, though it is not perfect and sometimes emits incorrect instructions.
 
@@ -266,7 +327,7 @@ _Z1__l3:
     ret
 ```
 
-## Assembly generation for if statements | May 12
+## Assembly generation for if statements | May 12, 2022
 
 The compiler can now generate (poor) assembly for if else statements as it is now capable of translating boolean expressions, comparisons, and understands scopes. It also understands the standard arithmetic operations, assignment, and prefix/postfix increment/decrement.
 
@@ -429,7 +490,7 @@ leave
 ret
 ```
 
-## Parse tree | April 30
+## Parse tree | April 30, 2022
 
 The parser is now capable of generating a parse tree for a small subset of the language. The parser will walk this parse tree in order to generate intermediate code.
 
