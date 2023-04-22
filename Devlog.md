@@ -59,6 +59,30 @@ root
 Error handling has also been improved, it can catch some basic syntax errors and report the location where it occurred with good accuracy, shown below
 
 ```c
+int main(int argc, char** argv) {
+    int a = 1 + 2 + 3 + 4;
+    int b = 5 * 6 * 7 * 8 + a
+}
+```
+
+```
+Expected ';'
+ 4:1 | }
+     | ~
+```
+
+Another example
+
+```c
+int main(int argc, char** argv) {
+    int a = 1 + 2 + 3 + 4 + b + 4 + 3 + 2 + 1;
+}
+```
+
+```
+Unknown identifier 'b'
+ 2:29 |     int a = 1 + 2 + 3 + 4 + b
+      |                             ~
 ```
 
 ## Function calls | June 24, 2022
