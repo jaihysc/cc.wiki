@@ -1,5 +1,119 @@
 # Devlog
 
+## Removing unreachable code | October 18, 2023
+
+The control flow graph used for holding the three address code intermediate language is complete. Statements are split into basic blocks where control flow enters at the start and exits at the end of each block. Once all three address code have been generated from the abstract syntax tree, it removes any unreachable blocks. For example
+
+```c
+int main(int argc, char** argv) {
+    if (argc == 1)
+        return 9;
+    else if (argc == 2)
+        return 8;
+    else if (argc == 3) {
+        return 7;
+    }
+    else
+        return 6;
+}
+```
+
+generates the following graph
+
+```
+Control flow graph [11]
+  Block 0
+    IL:
+      0       ce __t0, argc, 1
+      1       jz __l0, __t0
+    -> 1 3
+  Block 1
+    IL:
+      0      ret 9
+    ->
+  Block 2
+    IL:
+      0      jmp __l1
+    -> 10
+  Block 3
+    Labels: __l0
+    IL:
+      0       ce __t1, argc, 2
+      1       jz __l2, __t1
+    -> 4 6
+  Block 4
+    IL:
+      0      ret 8
+    ->
+  Block 5
+    IL:
+      0      jmp __l3
+    -> 10
+  Block 6
+    Labels: __l2
+    IL:
+      0       ce __t2, argc, 3
+      1       jz __l4, __t2
+    -> 7 9
+  Block 7
+    IL:
+      0      ret 7
+    ->
+  Block 8
+    IL:
+      0      jmp __l5
+    -> 10
+  Block 9
+    Labels: __l4
+    IL:
+      0      ret 6
+    ->
+  Block 10
+    Labels: __l5 __l3 __l1
+    IL:
+    ->
+```
+
+with unreachable blocks eliminated
+
+```
+Control flow graph [7]
+  Block 0
+    IL:
+      0       ce __t0, argc, 1
+      1       jz __l0, __t0
+    -> 1 2
+  Block 1
+    IL:
+      0      ret 9
+    ->
+  Block 2
+    Labels: __l0
+    IL:
+      0       ce __t1, argc, 2
+      1       jz __l2, __t1
+    -> 3 4
+  Block 3
+    IL:
+      0      ret 8
+    ->
+  Block 4
+    Labels: __l2
+    IL:
+      0       ce __t2, argc, 3
+      1       jz __l4, __t2
+    -> 5 6
+  Block 5
+    IL:
+      0      ret 7
+    ->
+  Block 6
+    Labels: __l4
+    IL:
+      0      ret 6
+    ->
+```
+
 ## Improving the parser | April 22, 2023
 
 I have had some time recently which I spent improving the parser. Previously, the parse tree it generated was very difficult to convert to the intermediate language as it had too many nodes and was not annotated with much information by the parser. The new parser now generates a tree closer to typical abstract syntax trees, shown below
